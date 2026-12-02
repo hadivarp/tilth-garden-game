@@ -12,19 +12,25 @@ import { sceneFromQuery } from './shots.js';
 import { INK } from './palette.js';
 import { isMuted } from './audio.js';
 
+/**
+ * Everything the loop needs: the garden, which screen is up, and the short-lived view effects.
+ * `?seed=` picks the run and `?shot=` lands on a staged moment; with neither, the title screen
+ * opens on a fresh garden.
+ */
+function openGame(search) {
+  const seed = seedFromQuery(search);
+  const scene = sceneFromQuery(search);
+  return {
+    state: scene === null ? createGarden(seed) : scene.build(seed),
+    screen: scene === null ? 'title' : scene.screen,
+    view: { toast: null, toastInk: INK.parchment, toastFrames: 0, pouringBed: null, pourFrames: 0 },
+  };
+}
+
+const game = openGame(window.location.search);
 const canvas = document.getElementById('garden');
 const ctx = canvas.getContext('2d');
-const status = document.getElementById('status');
-
-const seed = seedFromQuery(window.location.search);
-const scene = sceneFromQuery(window.location.search);
-
-/** Everything the loop needs: the garden, which screen is up, and the short-lived view effects. */
-const game = {
-  state: scene === null ? createGarden(seed) : scene.build(seed),
-  screen: scene === null ? 'title' : scene.screen,
-  view: { toast: null, toastInk: INK.parchment, toastFrames: 0, pouringBed: null, pourFrames: 0 },
-};
+const statusLine = document.getElementById('status');
 
 /** Run a command and say what changed, for anyone listening with a screen reader. */
 function run(command) {
@@ -36,7 +42,7 @@ function run(command) {
 function announce() {
   const state = game.state;
   const bed = state.beds[state.selectedBed];
-  status.textContent = `Day ${state.day}. Bed ${state.selectedBed + 1}: `
+  statusLine.textContent = `Day ${state.day}. Bed ${state.selectedBed + 1}: `
     + `${bed.cropId === null ? 'bare soil' : bed.cropId}, water ${bed.moisture} percent, soil ${bed.tilth} percent. `
     + `${state.can.water} cans left, ${state.coins} coins.`;
 }

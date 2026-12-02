@@ -48,6 +48,9 @@ function sowBareBeds(state, upTo) {
   }
 }
 
+/** What the policy always keeps back for counter tools, whatever else it wants. */
+const TOOL_RESERVE = 22;
+
 /** The tool that answers each threat, as the policy reaches for it. */
 const COUNTER = { aphids: 'marigold', blight: 'compost', drought: 'mulch', crows: 'scarecrow', frost: 'cloche' };
 
@@ -84,8 +87,14 @@ function restockPouch(state, reserve = 46) {
   const wanted = CROPS.filter((crop) => crop.hates !== season)
     .sort((a, b) => seasonPrice(b, season) / stepsToRipe(b) - seasonPrice(a, season) / stepsToRipe(a))
     .slice(0, 4);
+  // Two reserves, not one. The big one keeps coins back for the counter tools, which are what
+  // actually save a crop; spending it on seed costs far more than the seed earns. But a cheap
+  // packet is worth buying even when poor, or a bad autumn leaves the beds bare all winter with
+  // coins in hand and nothing to sow.
   for (const crop of wanted) {
-    while ((state.pouch[crop.id] ?? 0) < 2 && state.coins >= seedPrice(crop) + reserve) {
+    const price = seedPrice(crop);
+    const keep = price <= 10 ? TOOL_RESERVE : reserve;
+    while ((state.pouch[crop.id] ?? 0) < 2 && state.coins >= price + keep) {
       if (!buySeed(state, crop.id).ok) break;
     }
   }
