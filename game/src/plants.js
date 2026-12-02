@@ -32,6 +32,66 @@ function leaf(ctx, x, y, length, angle, width, ink) {
   ctx.restore();
 }
 
+/**
+ * How each family's foliage is cut, so a bed is recognisable as root, leaf, fruit or legume long
+ * before it is ripe. Without this every family draws the same green shape until the last stage and
+ * four of the five stages say nothing about what is growing.
+ *   blades   how many come off one crown
+ *   length   multiplier on the stage's reach
+ *   width    multiplier on the blade's belly
+ *   spread   radians between blades
+ *   cut      the shape of the blade itself
+ */
+export const FOLIAGE = {
+  root: { blades: 9, length: 1.05, width: 0.38, spread: 0.26, cut: 'fine' },
+  leaf: { blades: 5, length: 0.82, width: 1.5, spread: 0.54, cut: 'round' },
+  fruit: { blades: 5, length: 1.0, width: 0.8, spread: 0.44, cut: 'point' },
+  legume: { blades: 6, length: 0.86, width: 0.76, spread: 0.40, cut: 'pair' },
+};
+
+/** One blade in a family's own cut: a fine root frond, a round leaf, a pointed fruit leaf, a pair of leaflets. */
+function familyLeaf(ctx, x, y, length, angle, width, ink, cut) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = ink;
+  if (cut === 'fine') {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(2.5, width * 0.5);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(length * 0.5, -width * 0.5, length, -width * 0.2);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  } else if (cut === 'round') {
+    ctx.beginPath();
+    ctx.ellipse(length * 0.55, 0, length * 0.55, width, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (cut === 'point') {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(length * 0.35, -width, length * 0.62, -width * 0.42);
+    ctx.lineTo(length, 0);
+    ctx.quadraticCurveTo(length * 0.62, width * 0.42, length * 0.35, width);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(length * 0.62, side * width * 0.62, length * 0.34, width * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(length * 0.5, 0);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** The mound a seed sits under, with the drill mark across it. */
 function drawSeedBed(ctx, cx, groundY, wobble) {
   ctx.fillStyle = '#7a5f49';
@@ -63,32 +123,42 @@ function drawSeedBed(ctx, cx, groundY, wobble) {
   ctx.setLineDash([]);
 }
 
-/** Two cotyledons on a short stem: the one shape that means "it came up". */
+/** Two cotyledons on a short stem, cut to the family: the one shape that means "it came up". */
 function drawSprout(ctx, cx, groundY, family, wobble) {
   const ink = stemInk(family);
+  const f = FOLIAGE[family];
   ctx.strokeStyle = ink;
   ctx.lineWidth = 7;
   ctx.beginPath();
   ctx.moveTo(cx, groundY);
   ctx.lineTo(cx + wobble * 5, groundY - 50);
   ctx.stroke();
-  leaf(ctx, cx + wobble * 5, groundY - 47, 44, -0.55, 20, ink);
-  leaf(ctx, cx + wobble * 5, groundY - 47, 44, Math.PI + 0.55, 20, '#8ed37a');
+  const top = groundY - 47;
+  familyLeaf(ctx, cx + wobble * 5, top, 44 * f.length, -0.55, 18 * f.width, ink, f.cut);
+  familyLeaf(ctx, cx + wobble * 5, top, 44 * f.length, Math.PI + 0.55, 18 * f.width, '#8ed37a', f.cut);
+  // The split husk the seedling pushed off, still at its foot.
+  ctx.fillStyle = '#d8c7a0';
+  ctx.beginPath();
+  ctx.ellipse(cx - 16, groundY - 4, 8, 5, 0.5, 0, Math.PI * 2);
+  ctx.fill();
 }
 
-/** A rosette: a low, wide crown of blades, clearly bushier than a sprout and clearly not in bud. */
+/** A rosette in the family's own cut: a fine root crown, a broad leaf head, a fruit or legume bush. */
 function drawLeafy(ctx, cx, groundY, family, wobble) {
   const ink = stemInk(family);
+  const f = FOLIAGE[family];
   ctx.strokeStyle = ink;
   ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.moveTo(cx, groundY);
-  ctx.lineTo(cx + wobble * 3, groundY - 64);
+  ctx.lineTo(cx + wobble * 3, groundY - 60);
   ctx.stroke();
   const base = groundY - 26;
-  for (let i = 0; i < 7; i += 1) {
-    const angle = -Math.PI / 2 + (i - 3) * 0.44;
-    leaf(ctx, cx + wobble * 3, base, 62, angle, 22, i % 2 === 0 ? ink : '#8ed37a');
+  const mid = (f.blades - 1) / 2;
+  for (let i = 0; i < f.blades; i += 1) {
+    const angle = -Math.PI / 2 + (i - mid) * f.spread;
+    familyLeaf(ctx, cx + wobble * 3, base, 62 * f.length, angle, 20 * f.width,
+      i % 2 === 0 ? ink : '#8ed37a', f.cut);
   }
 }
 
@@ -102,11 +172,13 @@ function drawBudding(ctx, cx, groundY, family, wobble) {
   ctx.moveTo(cx, groundY);
   ctx.quadraticCurveTo(cx + wobble * 10, groundY - height * 0.6, cx + wobble * 12, groundY - height);
   ctx.stroke();
+  const f = FOLIAGE[family];
   for (let i = 0; i < 6; i += 1) {
     const t = 0.18 + i * 0.145;
     const px = cx + wobble * 12 * t;
     const py = groundY - height * t;
-    leaf(ctx, px, py, 52, i % 2 === 0 ? -0.3 : Math.PI + 0.3, 19, i % 2 === 0 ? ink : '#8ed37a');
+    familyLeaf(ctx, px, py, 52 * f.length, i % 2 === 0 ? -0.3 : Math.PI + 0.3, 18 * f.width,
+      i % 2 === 0 ? ink : '#8ed37a', f.cut);
   }
   // The buds are the whole point of this stage, so they are drawn in the family's colour over a
   // pale centre and outlined: never the same green as the leaves they sit among.
