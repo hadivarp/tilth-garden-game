@@ -68,8 +68,8 @@ export function drawHeader(ctx, state) {
   ctx.fillStyle = INK.deep;
   ctx.fillRect(0, 0, BOARD.width, 84);
   write(ctx, 'TILTH', 24, 50, display(40, 700), INK.amber);
-  write(ctx, 'A GARDEN THAT REMEMBERS', 148, 32, label(12, 700), INK.faint);
-  writeFit(ctx, THE_RULE, 148, 56, BOARD.width - 148 - 560, 15, INK.parchment);
+  write(ctx, 'A GARDEN THAT REMEMBERS', 158, 32, label(12, 700), INK.faint);
+  writeFit(ctx, THE_RULE, 158, 56, BOARD.width - 158 - 560, 15, INK.parchment);
 
   const season = currentSeason(state);
   const chips = [
@@ -174,30 +174,46 @@ export function drawPouch(ctx, state) {
   const { y, h } = RAIL.pouch;
   drawCard(ctx, x, y, RAIL.w, h, INK.card, INK.cardEdge, 10);
   write(ctx, 'SEED POUCH', x + 14, y + 24, label(13, 700), INK.faint);
-  write(ctx, '[Q]/[E] choose  ·  [1] plant  ·  [B] buy', x + RAIL.w - 14, y + 24, label(11), INK.faint, 'right');
+  write(ctx, '[Q]/[E] choose  \u00b7  [1] plant  \u00b7  [B] buy', x + RAIL.w - 14, y + 24, label(11), INK.faint, 'right');
   const season = currentSeason(state).id;
-  const rows = pouchRows(state);
   const rowH = 27;
-  for (let i = 0; i < Math.min(rows.length, 5); i += 1) {
-    const { crop, count } = rows[i];
+
+  // The pouch rarely holds more than a few kinds at once, so the rest of the panel lists what the
+  // market would sell today, dimmed. The gardener can see every crop that exists and what it costs
+  // without leaving the garden, and the panel is never half empty.
+  const held = pouchRows(state).map((row) => ({ ...row, owned: true }));
+  const room = Math.max(0, Math.floor((h - 52) / rowH) - held.length);
+  const buyable = CROPS
+    .filter((crop) => (state.pouch[crop.id] ?? 0) === 0 && crop.hates !== season)
+    .sort((a, b) => seasonPrice(b, season) - seasonPrice(a, season))
+    .slice(0, room)
+    .map((crop) => ({ crop, count: 0, owned: false }));
+
+  const rows = [...held, ...buyable];
+  for (let i = 0; i < rows.length; i += 1) {
+    const { crop, count, owned } = rows[i];
     const ry = y + 36 + i * rowH;
-    const chosen = crop.id === state.seedChoice;
-    if (chosen) {
-      drawCard(ctx, x + 8, ry, RAIL.w - 16, rowH - 3, '#2b3a31', INK.amber, 5);
-    }
+    const chosen = owned && crop.id === state.seedChoice;
+    if (chosen) drawCard(ctx, x + 8, ry, RAIL.w - 16, rowH - 3, '#2b3a31', INK.amber, 5);
+    ctx.globalAlpha = owned ? 1 : 0.5;
     ctx.fillStyle = FAMILIES[crop.family].ink;
     ctx.fillRect(x + 16, ry + 8, 9, 9);
-    writeFit(ctx, crop.name, x + 32, ry + 17, 158, 13, chosen ? INK.text : INK.parchmentDim, { weight: chosen ? 700 : 400 });
+    writeFit(ctx, crop.name, x + 32, ry + 17, 158, 13, chosen ? INK.text : INK.parchmentDim,
+      { weight: chosen ? 700 : 400 });
     write(ctx, FAMILIES[crop.family].name, x + 198, ry + 17, label(11, 700), FAMILIES[crop.family].ink);
     write(ctx, `${stepsToRipe(crop)}n`, x + 268, ry + 17, label(12), INK.faint);
     write(ctx, `${seasonPrice(crop, season)}c`, x + 322, ry + 17, label(12, 700),
-      crop.loves === season ? INK.amber : crop.hates === season ? INK.alarm : INK.parchmentDim);
-    write(ctx, `×${count}`, x + RAIL.w - 60, ry + 17, label(13, 700), INK.leaf);
+      crop.loves === season ? INK.amber : INK.parchmentDim);
+    if (owned) write(ctx, `\u00d7${count}`, x + RAIL.w - 62, ry + 17, label(13, 700), INK.leaf);
+    else write(ctx, 'buy', x + RAIL.w - 62, ry + 17, label(11), INK.faint);
     write(ctx, `${seedPrice(crop)}c`, x + RAIL.w - 16, ry + 17, label(11), INK.faint, 'right');
+    ctx.globalAlpha = 1;
   }
+
   const favourite = seasonFavourite(state);
   if (favourite !== null) {
-    write(ctx, `${currentSeason(state).name} pays 1.5× for ${favourite.name}`, x + 14, y + h - 10, label(12, 700), INK.amber);
+    write(ctx, `${CROPS.length} crops in all \u00b7 ${currentSeason(state).name} pays 1.5\u00d7 for ${favourite.name}`,
+      x + 14, y + h - 10, label(12, 700), INK.amber);
   }
 }
 
@@ -212,7 +228,7 @@ export function drawBasket(ctx, state) {
   if (rows.length === 0) {
     write(ctx, 'empty — lift a RIPE bed with [3]', x + 14, y + 52, label(13), INK.faint);
   }
-  for (let i = 0; i < Math.min(rows.length, 3); i += 1) {
+  for (let i = 0; i < Math.min(rows.length, 2); i += 1) {
     const { crop, count, each, coins } = rows[i];
     const ry = y + 36 + i * 26;
     ctx.fillStyle = FAMILIES[crop.family].ink;

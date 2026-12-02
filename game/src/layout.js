@@ -22,9 +22,9 @@ export const RAIL = {
   x: 1032,
   w: 484,
   sky: { y: 164, h: 148 },
-  pouch: { y: 320, h: 178 },
-  memory: { y: 506, h: 82 },
-  basket: { y: 596, h: 132 },
+  pouch: { y: 320, h: 218 },
+  memory: { y: 546, h: 82 },
+  basket: { y: 636, h: 84 },
   quota: { y: 728, h: 94 },
 };
 
