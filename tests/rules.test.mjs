@@ -247,18 +247,18 @@ test('the staged cover is a real mid-run state with several stages on the board'
 });
 
 test('the staged market has a basket worth selling', () => {
-  const state = stageMarket(385, 17);
+  const state = stageMarket(2256, 16);
   assert.ok(basketValue(state) > 0, 'basket should not be empty');
 });
 
 test('the staged night report explains what the night did', () => {
-  const state = stageNight(282);
+  const state = stageNight(2256);
   assert.notEqual(state.night, null);
   assert.ok(state.night.events.length > 0);
 });
 
 test('the staged end screen is a finished run with a stated reason', () => {
-  const state = stageEnd(223);
+  const state = stageEnd(2256);
   assert.notEqual(state.over, null);
   assert.ok(state.over.reason.length > 8);
 });
