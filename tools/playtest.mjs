@@ -39,8 +39,11 @@ const painted = await page.evaluate(() => {
   const canvas = document.getElementById('garden');
   const ctx = canvas.getContext('2d');
   const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  // Step by a prime number of pixels, never a round one: a stride that divides the canvas width
+  // samples the same column on every row. At 500px wide a 1000-pixel stride only ever read the
+  // letterbox margin and reported a blank canvas for a board that was drawing perfectly.
   let lit = 0;
-  for (let i = 0; i < data.length; i += 4000) if (data[i] + data[i + 1] + data[i + 2] > 90) lit += 1;
+  for (let i = 0; i < data.length; i += 4 * 997) if (data[i] + data[i + 1] + data[i + 2] > 90) lit += 1;
   return lit;
 });
 check('the title screen paints', painted > 50, `${painted} sampled pixels lit`);
