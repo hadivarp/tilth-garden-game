@@ -17,6 +17,7 @@ import { readFileSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireMemoryForBrowser, withBrowser } from './host.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const origin = process.argv[2] ?? 'http://localhost:8123';
@@ -29,14 +30,16 @@ const STORED = { w: 1280, h: 800 };
 const MAX_BYTES = 256 * 1024;
 const MIN_SHORT_SIDE = 480;
 
+requireMemoryForBrowser();
+
+let failed = false;
 // The desktop Chrome already on this machine, so the shots come from the browser a player uses.
-const browser = await chromium.launch({ channel: 'chrome' });
+await withBrowser(chromium, {}, async (browser) => {
 const page = await browser.newPage({
   viewport: { width: STORED.w, height: STORED.h },
   deviceScaleFactor: 2,
 });
 
-let failed = false;
 for (const shot of shots) {
   const url = `${origin}/${shot.query}`;
   const errors = [];
@@ -68,6 +71,6 @@ if (shots.length < 3 || shots.length > 4) {
   console.error(`shots.json names ${shots.length} screenshots; the gate takes 3 or 4`);
   failed = true;
 }
+});
 
-await browser.close();
 if (failed) process.exitCode = 1;

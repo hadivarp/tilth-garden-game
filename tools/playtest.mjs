@@ -6,9 +6,12 @@
 //   node tools/playtest.mjs http://localhost:8123
 
 import { chromium } from 'playwright';
+import { requireMemoryForBrowser } from './host.mjs';
 
 const origin = process.argv[2] ?? 'http://localhost:8123';
+requireMemoryForBrowser();
 const browser = await chromium.launch({ channel: 'chrome' });
+process.on('exit', () => { try { browser.close(); } catch { /* already gone */ } });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
 // An uncaught exception fails the run; a console error is reported but judged on its own, since
