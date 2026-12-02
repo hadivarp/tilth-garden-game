@@ -7,7 +7,7 @@
 
 import { createGarden, plantSeed, waterBed, harvestBed, applyCounter, refillCan, isRipe, bedValue } from './garden.js';
 import { currentSeason, basketValue } from './garden.js';
-import { CROPS, seasonPrice, stepsToRipe } from './crops.js';
+import { CROPS, cropById, seasonPrice, stepsToRipe } from './crops.js';
 import { sellBasket, buySeed, seedPrice } from './market.js';
 import { endDay } from './day.js';
 import { DAYS_PER_SEASON, RUN_DAYS, dayWithinSeason, seasonOfDay, weatherForDay } from './weather.js';
@@ -19,8 +19,14 @@ function harvestEverythingRipe(state) {
 }
 
 /**
- * Sow into bare beds, rotating away from the family the bed remembers and preferring whatever
- * pays most per night it occupies the bed — which is the choice the game actually asks for.
+ * Sow into bare beds, rotating away from the family the bed remembers and preferring whatever pays
+ * most per night it occupies the bed.
+ *
+ * Value per night alone picks the same crop for every bed, which is both a dull garden and weaker
+ * play: six beds of one family all come ripe on one day, all want water on the same nights, and all
+ * leave the same memory behind, so the next sowing has nowhere to rotate to. So a candidate is
+ * discounted for every bed already growing its crop, and again for its family. The garden it builds
+ * is staggered and mixed, which is what the soil rule rewards.
  */
 function sowBareBeds(state, upTo) {
   const season = currentSeason(state).id;
@@ -28,9 +34,13 @@ function sowBareBeds(state, upTo) {
   for (let i = 0; i < state.beds.length && sown < upTo; i += 1) {
     const bed = state.beds[i];
     if (bed.cropId !== null) continue;
+    const growing = state.beds.filter((other) => other.cropId !== null).map((other) => cropById(other.cropId));
+    const sameCrop = (crop) => growing.filter((other) => other.id === crop.id).length;
+    const sameFamily = (crop) => growing.filter((other) => other.family === crop.family).length;
+    const worth = (crop) => (seasonPrice(crop, season) / stepsToRipe(crop))
+      * (0.6 ** sameCrop(crop)) * (0.85 ** sameFamily(crop));
     const held = CROPS.filter((crop) => (state.pouch[crop.id] ?? 0) > 0 && crop.hates !== season);
     const rotated = held.filter((crop) => crop.family !== bed.lastFamily);
-    const worth = (crop) => seasonPrice(crop, season) / stepsToRipe(crop);
     const choice = (rotated.length > 0 ? rotated : held).sort((a, b) => worth(b) - worth(a))[0];
     if (choice === undefined) continue;
     state.seedChoice = choice.id;
@@ -109,16 +119,17 @@ export function playUntilDay(seed, day, tend = true) {
  * part-spent can, seed in the pouch and crops in the basket. The morning's moves are made but the
  * day is not ended, so every number on screen is one a player would be looking at.
  */
-export function stageCover(seed, day = 15) {
+export function stageCover(seed, day = 11) {
   const state = playUntilDay(seed, day, true);
-  // Lift every ripe bed but the richest: what goes into the basket fills the harvest list, and the
-  // bed left standing is what puts the fifth growth stage on the board.
+  // Lift exactly one ripe bed, the cheapest: that fills the harvest basket while leaving the
+  // mature beds standing, so the board shows plants with some size on them and not a field of
+  // fresh mounds. Nothing is re-sown here for the same reason — a bed emptied now would only show
+  // bare soil, and the beds are what the cover is for.
   const ripe = state.beds
     .map((bed, index) => ({ bed, index }))
     .filter((row) => isRipe(row.bed))
     .sort((a, b) => bedValue(state, a.bed) - bedValue(state, b.bed));
-  for (const row of ripe.slice(0, -1)) harvestBed(state, row.index);
-  sowBareBeds(state, 2);
+  if (ripe.length > 1) harvestBed(state, ripe[0].index);
   restockPouch(state, 26);
   // Water two beds, not six: the can has to be visibly part-spent for the choice box to bite.
   const thirsty = state.beds

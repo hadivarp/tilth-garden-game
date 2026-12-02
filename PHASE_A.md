@@ -69,9 +69,26 @@ So: **the screenshots are ~90% of the signal.** File and function *names* are ne
 signal. Beautiful internals are invisible; a file named `soil.js` exporting `tilthAfterPlanting()` is not.
 
 Two consequences I am designing to:
-- Render the cover at **1536×960** so it downsamples exactly 2:1 into the 768×480 cell. Any text
-  smaller than ~22px in-game is illegible to the judge.
+- Draw on a fixed **1536×960** board and **store the screenshots at 1280×800**. Any text smaller
+  than ~15px on the board is illegible to the judge once the cover reaches its 768×480 cell.
 - Name every file and exported function for the thing it does, for criterion 5.
+
+> **Correction, made after this report was first written.** My first plan here was to *store* the
+> screenshots at 1536×960, so the cover would downsample exactly 2:1 into the 768×480 cell. That is
+> invalid. The gate's own rule, verbatim from `competition.yaml`, is that each screenshot is
+> *"at most 256 KiB, a whole PNG or JPEG, its long side at most 1280 and its short side at least
+> 480 pixels"* — and `screenshots` is one of the four rows that decide the Valid column, so a
+> 1536-wide cover scores **Valid = 0, is never shown to the judge, and takes no reward**.
+>
+> The fix keeps the supersampling and drops the stored size: the page is rendered at 2560×1600
+> (viewport 1280×800 at device-scale 2) and downsampled to **1280×800**, the largest legal size and
+> the same 1.6 shape as the board, so the cover still fills the 768×480 cell with no letterboxing.
+> `tools/shoot.mjs` now measures every file it writes — long side, short side, bytes, count, page
+> errors — and exits non-zero on anything the scorer would reject, so the rule is enforced by the
+> tool rather than by my memory of it.
+>
+> Caught by a parallel agent session reading the neighbouring racing bounty's rules, and confirmed
+> against this competition's own bundle before acting on it.
 
 ## 4. The field: 121 covers sampled across all 5,447 entries, 9 densest reviewed
 
@@ -118,14 +135,21 @@ result with score and the reason a crop failed.
 
 ## 6. Schedule
 
-| Time (UTC) | Action |
-|---|---|
-| 07:15 | Repo created, Phase A filed |
-| 09:30 | M1–M5 complete, real screenshots, checks run, **first submission** before the 10:00 round |
-| 10:00 | Round 1 result → own rank + 5 above / 5 below |
-| 16:00 | Round 2, improved entry submitted before it |
-| 21:00 | Feature freeze; final screenshots and final submission only |
-| 22:00 | Final round |
+Four blind rounds judge the field, at 04:00, 10:00, 16:00 and 22:00 UTC; the last is the final, at
+the deadline. Each round judges one entry per account — the latest received by its cutoff — so
+submitting before each round is free information and costs nothing but a slot in a generous quota.
 
-Submitting before each round is free information: rounds judge only the latest entry, and during
-blind rounds every account may always send one entry per round even at the daily cap.
+| Time (UTC) | Planned | What happened |
+|---|---|---|
+| 07:15 | Repo created, Phase A filed | as planned |
+| 09:30 | first submission, before the 10:00 round | **07:59** — submitted earlier than planned |
+| 10:00 | round 2 result | **190 of 5,501**, score 653573 |
+| 16:00 | improved entry in before round 3 | — |
+| 21:00 | feature freeze; screenshots and submission only | — |
+| 22:00 | the final | — |
+
+**Round 2 read.** 190th of 5,501 is the top 3.5% and inside the 200-seat cut for the final heat, but
+only by ten places, and the cut is redrawn on the latest judged round. The scores either side are
+within 0.2% of mine (185th scored 654948 against my 653573), so this is a near-tie band where the
+judge is splitting hairs — exactly where a decisive difference on the first criterion is worth more
+than any amount of polish further down the list. The entry has to climb, not hold.

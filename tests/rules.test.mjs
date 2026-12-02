@@ -231,31 +231,34 @@ test('the choice box always names a choice with both sides priced', () => {
 });
 
 test('the staged cover is a real mid-run state with several stages on the board', () => {
-  const state = stageCover(58, 15);
+  const state = stageCover(2256, 11);
   assert.equal(state.over, null);
   assert.ok(state.day > 6 && state.day <= RUN_DAYS, `day ${state.day}`);
   const planted = state.beds.filter((bed) => bed.cropId !== null);
   assert.ok(planted.length >= 4, `only ${planted.length} beds planted`);
   const stages = new Set(planted.map((bed) => stageOf(cropById(bed.cropId), bed.steps)));
-  assert.ok(stages.size >= 3, `only ${stages.size} distinct stages: ${[...stages]}`);
+  assert.equal(stages.size, 5, `the cover must show all five growth stages, saw ${[...stages].sort()}`);
+  assert.equal(planted.length, 6, 'every bed on the cover must hold a crop');
+  const crops = new Set(planted.map((bed) => bed.cropId));
+  assert.ok(crops.size >= 5, `the cover must show at least 5 distinct crops, saw ${crops.size}`);
   assert.equal(state.tool, 'can');
   assert.ok(state.can.water < 8, 'the can should be part spent');
   assert.ok(Object.keys(state.pouch).length > 0, 'the pouch should hold seed');
 });
 
 test('the staged market has a basket worth selling', () => {
-  const state = stageMarket(73, 17);
+  const state = stageMarket(385, 17);
   assert.ok(basketValue(state) > 0, 'basket should not be empty');
 });
 
 test('the staged night report explains what the night did', () => {
-  const state = stageNight(17);
+  const state = stageNight(282);
   assert.notEqual(state.night, null);
   assert.ok(state.night.events.length > 0);
 });
 
 test('the staged end screen is a finished run with a stated reason', () => {
-  const state = stageEnd(188);
+  const state = stageEnd(223);
   assert.notEqual(state.over, null);
   assert.ok(state.over.reason.length > 8);
 });

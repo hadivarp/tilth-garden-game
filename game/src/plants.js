@@ -132,29 +132,48 @@ function drawBudding(ctx, cx, groundY, family, wobble) {
 
 /** A shouldered root heaving out of the soil under a feathery top. */
 function drawRipeRoot(ctx, cx, groundY, ink, wobble) {
+  const shoulder = groundY - 26;
+  // The body: a wide shoulder standing proud of the soil, tapering to a tip below it.
   ctx.fillStyle = ink;
   ctx.beginPath();
-  ctx.moveTo(cx - 34, groundY - 20);
-  ctx.quadraticCurveTo(cx, groundY + 66, cx + 34, groundY - 20);
-  ctx.quadraticCurveTo(cx, groundY - 44, cx - 34, groundY - 20);
+  ctx.moveTo(cx - 38, shoulder);
+  ctx.quadraticCurveTo(cx - 34, groundY + 30, cx, groundY + 74);
+  ctx.quadraticCurveTo(cx + 34, groundY + 30, cx + 38, shoulder);
+  ctx.quadraticCurveTo(cx, shoulder - 20, cx - 38, shoulder);
   ctx.fill();
-  ctx.strokeStyle = '#00000038';
-  ctx.lineWidth = 4;
-  for (let i = -1; i <= 1; i += 1) {
+  // The growth rings every root carries, and the hairs off its tip.
+  ctx.strokeStyle = '#00000030';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 4; i += 1) {
+    const t = 0.15 + i * 0.2;
+    const halfWidth = 36 * (1 - t) + 4;
     ctx.beginPath();
-    ctx.moveTo(cx + i * 17 - 5, groundY - 8);
-    ctx.lineTo(cx + i * 17 + 3, groundY + 18);
+    ctx.moveTo(cx - halfWidth, shoulder + t * 70);
+    ctx.quadraticCurveTo(cx, shoulder + t * 70 + 9, cx + halfWidth, shoulder + t * 70);
     ctx.stroke();
   }
-  ctx.strokeStyle = '#4f8f45';
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2;
+  for (const dx of [-7, 0, 7]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dx * 0.4, groundY + 70);
+    ctx.lineTo(cx + dx, groundY + 86);
+    ctx.stroke();
+  }
+  // The tops: a loose spray, each frond its own length so it does not read as a fan.
+  ctx.lineCap = 'round';
   for (let i = 0; i < 9; i += 1) {
-    const angle = -Math.PI / 2 + (i - 4) * 0.26;
+    const lean = (i - 4) * 0.22;
+    const reach = 74 + ((i * 37) % 26);
+    ctx.strokeStyle = i % 2 === 0 ? '#4f8f45' : '#6fb45c';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.moveTo(cx, groundY - 34);
-    ctx.quadraticCurveTo(cx + Math.cos(angle) * 44, groundY - 86, cx + Math.cos(angle) * 64 + wobble * 5, groundY - 116);
+    ctx.moveTo(cx, shoulder - 4);
+    ctx.quadraticCurveTo(cx + Math.sin(lean) * 40, shoulder - reach * 0.6,
+      cx + Math.sin(lean) * 62 + wobble * 5, shoulder - reach);
     ctx.stroke();
   }
+  ctx.lineCap = 'butt';
 }
 
 /** A packed head of leaf, wide and layered. */

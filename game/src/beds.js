@@ -30,7 +30,7 @@ function drawThreatBadge(ctx, threat, x, y, w) {
   drawCard(ctx, x, y, w, 30, '#2b1a18', threat.ink, 6);
   const counterW = writeFit(ctx, `${tool.name} ${tool.cost}c`, x + w - 10, y + 20, 112, 13, INK.amber, { align: 'right' });
   const nameW = writeFit(ctx, `⚠ ${threat.name}`, x + 10, y + 20, 92, 14, threat.ink);
-  writeFit(ctx, threat.state, x + 16 + nameW, y + 20, w - nameW - counterW - 34, 11, INK.parchmentDim, { weight: 400 });
+  writeFit(ctx, threat.state, x + 16 + nameW, y + 20, w - nameW - counterW - 34, 11, INK.parchmentDim, { weight: 400, floor: 9 });
 }
 
 /** The family chip in a bed's header: the thing the soil actually remembers. */
