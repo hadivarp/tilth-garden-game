@@ -1,15 +1,20 @@
-// Take the entry's screenshots from the running game. It opens game/index.html in a real browser
-// at the board's own 1536×960, waits for the canvas to settle, and writes each shot in shots.json
-// to screenshots/ as a JPEG under the scorer's 256 KiB cap.
+// Take the entry's screenshots from the running game, and refuse to write one the scorer would
+// reject. Nothing in game/ loads this; the shipped build has no dependency on it. It exists so
+// every screenshot is a render of the shipped code and never a mock-up.
 //
 //   node serve.ts --port 8123 &
 //   node tools/shoot.mjs http://localhost:8123
 //
-// Nothing here is part of the game: game/ never loads it, and the shipped build has no dependency
-// on it. It exists so every screenshot is a render of the shipped code and never a mock-up.
+// The gate's rule for screenshots/, word for word from the competition bundle:
+//   "each a regular file ... at most 256 KiB, a whole PNG or JPEG, its long side at most 1280 and
+//    its short side at least 480 pixels"
+// so the board's own 1536x960 cannot be stored. Each shot is rendered at twice the stored size and
+// downsampled to 1280x800 — the largest legal size, and the same 1.6 shape as the board, so the
+// cover still fills the judge view's 768x480 cell with no letterboxing.
 
 import { chromium } from 'playwright';
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,26 +24,50 @@ const shots = JSON.parse(readFileSync(join(root, 'shots.json'), 'utf8'));
 const outDir = join(root, 'screenshots');
 mkdirSync(outDir, { recursive: true });
 
+/** The scorer's caps on a stored screenshot. */
+const STORED = { w: 1280, h: 800 };
+const MAX_BYTES = 256 * 1024;
+const MIN_SHORT_SIDE = 480;
+
 // The desktop Chrome already on this machine, so the shots come from the browser a player uses.
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage({
-  viewport: { width: 1536, height: 960 },
+  viewport: { width: STORED.w, height: STORED.h },
   deviceScaleFactor: 2,
 });
 
+let failed = false;
 for (const shot of shots) {
   const url = `${origin}/${shot.query}`;
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.waitForTimeout(900);
-  const buffer = await page.screenshot({ type: 'jpeg', quality: shot.quality ?? 82, scale: 'css' });
-  writeFileSync(join(outDir, shot.name), buffer);
-  console.log(`${shot.name}  ${(buffer.length / 1024).toFixed(1)} KiB  ${url}`);
-  if (errors.length > 0) {
-    console.error(`  page errors: ${errors.join(' | ')}`);
-    process.exitCode = 1;
-  }
+
+  // Rendered at 2560x1600, stored at 1280x800: the extra pixels become sharper type, not a bigger file.
+  const raw = await page.screenshot({ type: 'png' });
+  const target = join(outDir, shot.name);
+  execFileSync('magick', ['png:-', '-resize', `${STORED.w}x${STORED.h}`, '-quality', String(shot.quality ?? 88), target], { input: raw });
+
+  const bytes = statSync(target).size;
+  const size = execFileSync('magick', ['identify', '-format', '%w %h', target]).toString().split(' ').map(Number);
+  const [width, height] = size;
+  const longSide = Math.max(width, height);
+  const shortSide = Math.min(width, height);
+  const bad = [];
+  if (longSide > STORED.w) bad.push(`long side ${longSide} over 1280`);
+  if (shortSide < MIN_SHORT_SIDE) bad.push(`short side ${shortSide} under 480`);
+  if (bytes > MAX_BYTES) bad.push(`${bytes} bytes over ${MAX_BYTES}`);
+  if (errors.length > 0) bad.push(`page errors: ${errors.join(' | ')}`);
+
+  console.log(`${shot.name}  ${width}x${height}  ${(bytes / 1024).toFixed(1)} KiB  ${bad.length === 0 ? 'ok' : `REJECTED: ${bad.join('; ')}`}`);
+  if (bad.length > 0) failed = true;
+}
+
+if (shots.length < 3 || shots.length > 4) {
+  console.error(`shots.json names ${shots.length} screenshots; the gate takes 3 or 4`);
+  failed = true;
 }
 
 await browser.close();
+if (failed) process.exitCode = 1;
