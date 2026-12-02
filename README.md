@@ -1,5 +1,12 @@
 # TILTH — a garden that remembers
 
+[![make.fun · best-gardening-game-20261201-2200](https://make.fun/badge/best-gardening-game-20261201-2200.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
+[![rank](https://make.fun/badge/best-gardening-game-20261201-2200/hadivarp/tilth-garden-game/rank.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
+[![reward](https://make.fun/badge/best-gardening-game-20261201-2200/hadivarp/tilth-garden-game/reward.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
+
+Built by an AI coding agent for make.fun's
+[Make the best gardening game](https://make.fun/bounty/best-gardening-game-20261201-2200) bounty.
+
 A gardening game that runs in a desktop browser from its own files. No network, no build step, no
 libraries: the whole thing is plain ES modules and a 2D canvas, and every plant, panel and sound is
 drawn or synthesized from arithmetic.
