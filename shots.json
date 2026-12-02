@@ -1,0 +1,6 @@
+[
+  { "name": "1-garden.jpg", "query": "?shot=cover&seed=58&day=15" },
+  { "name": "2-market.jpg", "query": "?shot=market&seed=73&day=17" },
+  { "name": "3-night.jpg",  "query": "?shot=night&seed=17" },
+  { "name": "4-end.jpg",    "query": "?shot=end&seed=188" }
+]

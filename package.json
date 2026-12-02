@@ -1,0 +1,16 @@
+{
+  "name": "tilth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TILTH — a garden that remembers. A make.fun gardening-game entry.",
+  "scripts": {
+    "serve": "node serve.ts --port 8123",
+    "test": "node --test tests/rules.test.mjs",
+    "shoot": "node tools/shoot.mjs http://localhost:8123",
+    "dossier": "mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts"
+  },
+  "devDependencies": {
+    "playwright": "1.56.1"
+  }
+}
